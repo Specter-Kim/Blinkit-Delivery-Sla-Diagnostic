@@ -1,0 +1,227 @@
+# Dashboard specification and data story
+
+All values below are read from the Part B CSV exports, which are the fixed data sources. Compliance is in percentage points on a 0–100 scale; displayed labels use two decimal places. The dashboard is specified for Tableau Public; the submitted artifact is this written specification, not a published dashboard or an external link.
+
+## Worksheet specifications
+
+### W1 — Daily Trend
+
+- **Data source:** `daily_compliance.csv`
+- **Columns:** `order_date` (continuous exact date, ascending).
+- **Rows:** `compliance_pct` (continuous measure; source has one aggregate per date).
+- **Marks:** Line; color `#2F5597`; no point labels to avoid clutter; date and compliance in tooltip.
+- **Filters / sort:** No data filter; ascending `order_date`.
+- **Point annotation:** Attach to the 2026-10-31 mark: “Lowest observed day: 72.86% on 2026-10-31 (199 delivered orders).”
+- **Area annotation:** Shade the final seven dates and label: “Final 7 days (2026-10-26–2026-11-01): 76.14% compliance.”
+- **Values displayed:** First day 2026-10-05 = 76.50%; last day 2026-11-01 = 73.91%; lowest day 2026-10-31 = 72.86%. All daily marks, in date order: 76.50, 78.60, 85.65, 79.31, 82.08, 79.52, 84.92, 85.65, 75.36, 80.30, 84.00, 82.22, 76.41, 79.70, 80.43, 78.16, 76.22, 78.18, 78.39, 79.08, 78.09, 77.36, 76.23, 76.32, 76.47, 79.59, 72.86, 73.91.
+
+### W2 — Cluster-Band Cells
+
+- **Data source:** `cluster_band_cells.csv`
+- **Columns:** `AVG(compliance_pct)` (continuous).
+- **Rows:** `cell_label` (discrete).
+- **Marks:** Bar; label `compliance_pct` shown to two decimals; color by a highlight calculation/set: bottleneck labels in orange `#C00000`, all others grey `#B7B7B7`.
+- **Filters / sort:** Sort `cell_label` by `AVG(compliance_pct)` ascending. Dashboard city filter is shown and applies to W2 only.
+- **Annotations:** None.
+- **Values displayed (ascending):** Whitefield - Lunch 42.63; Andheri - Evening 48.49; Koramangala - Evening 59.54; Powai - Evening 74.26; Powai - Lunch 77.87; Whitefield - Evening 78.03; Indiranagar - Evening 78.27; Thane - Evening 78.45; Andheri - Lunch 81.78; Koramangala - Lunch 82.20; Indiranagar - Lunch 82.23; Whitefield - Afternoon 85.00; Thane - Lunch 85.27; Thane - Afternoon 85.96; Koramangala - Morning 87.75; Indiranagar - Afternoon 88.02; Powai - Afternoon 88.24; Indiranagar - Morning 89.06; Powai - Morning 89.50; Andheri - Morning 89.64; Whitefield - Morning 90.24; Andheri - Afternoon 91.49; Koramangala - Afternoon 93.30; Thane - Morning 93.40.
+
+### W3 — Worst N
+
+- **Data source:** `cluster_band_cells.csv` (same as W2).
+- **Parameter:** `p_Lowest_N`, Integer, current value **3**, allowed values **3 through 7** inclusive, step 1.
+- **Columns:** `AVG(compliance_pct)` (continuous).
+- **Rows:** `cell_label` (discrete).
+- **Marks:** Bar; labels shown; one dark-red color.
+- **Filters / sort:** Use a Bottom tab Top-and-Bottom filter on `cell_label`, Bottom `p_Lowest_N` by `AVG(compliance_pct)`; sort ascending by compliance. Do not apply the dashboard city filter to W3.
+- **Annotations:** None.
+- **Values displayed at N = 3:** Whitefield - Lunch 42.63; Andheri - Evening 48.49; Koramangala - Evening 59.54.
+- **Values displayed at N = 5:** Whitefield - Lunch 42.63; Andheri - Evening 48.49; Koramangala - Evening 59.54; Powai - Evening 74.26; Powai - Lunch 77.87.
+- **After selecting Whitefield - Lunch in W2:** W3 displays only Whitefield - Lunch at 42.63%. The dashboard filter action passes the selected `cell_label`; it is not the city filter.
+
+### W4 — Category
+
+- **Data source:** `category_compliance.csv`
+- **Columns:** `AVG(compliance_pct)` (continuous).
+- **Rows:** `category` (discrete).
+- **Marks:** Bar; mark labels shown to two decimals; Fruits & Vegetables orange `#C00000`, other categories grey `#B7B7B7`.
+- **Filters / sort:** Sort ascending by `AVG(compliance_pct)`; no filter.
+- **Annotations:** None.
+- **Values displayed (ascending):** Fruits & Vegetables 62.40; Household 81.63; Snacks & Beverages 83.56; Personal Care 84.57; Dairy & Bread 84.74.
+
+### W5 — Big Numbers
+
+- **Data source:** `kpi_summary.csv` (one row).
+- **Columns:** `Measure Names`, restricted to `overall_compliance_pct`, `first_7_days_pct`, and `last_7_days_pct`.
+- **Rows:** None.
+- **Marks:** Text; `Measure Values` on Text; large 30–36 pt values, with measure names as card headings.
+- **Filters / sort:** Fixed order overall, first 7 days, last 7 days; no filter.
+- **Annotations:** None.
+- **Values displayed:** Overall 79.01%; first 7 days 80.97%; last 7 days 76.14%.
+
+## Dashboard assembly and interactivity
+
+- **Size:** Fixed 1200 × 900 pixels.
+- **Title text box:** “10-Minute Delivery SLA | Mumbai & Bengaluru | 5 Oct–1 Nov 2026”.
+- **Layout order:** W5 across the top; W1 full width below it; W2 and W3 side by side; W4 across the bottom.
+- **City filter:** Show `city` as a dashboard filter and use **Apply to Worksheets → Selected Worksheets → W2 only**. W1, W3, W4, and W5 are not reached: W1/W4/W5 use CSVs without a city field, and W3 is intentionally excluded even though it shares W2's source.
+- **Click-to-filter:** Add a dashboard **Filter Action** with W2 as source, W3 as target, Run action on **Select**, and `cell_label` as the selected field. Clearing the selection shows all W3 marks again. The city filter must not affect W3, because applying it would make the “lowest N” list become the lowest N within the chosen city rather than the all-city list.
+- **Lowest-N handling:** W3 uses the parameter-driven Bottom N filter described above. If the installed Tableau Public edition does not expose a parameterized Top-and-Bottom filter, use a sorted ascending view with the parameter controlling a first-N display; document that as the edition-specific equivalent and preserve the same values.
+
+## Five-point story
+
+| Point | Caption (headline with a number) | View shown | Annotation text |
+|---|---|---|---|
+| 1 | “Overall compliance is 79.01%, 0.99 points below the 80% target.” | W5 — Big Numbers | “Overall: 79.01%; target: 80%.” |
+| 2 | “The last 7 days reached 76.14%, versus 80.97% in the first 7 days.” | W1 — Daily Trend | “Last 7 days: 76.14%; first 7 days: 80.97%.” |
+| 3 | “Three cells are below 60%: 42.63%, 48.49%, and 59.54%.” | W2 — Cluster-Band Cells | “Lowest cells: Whitefield - Lunch 42.63%; Andheri - Evening 48.49%; Koramangala - Evening 59.54%.” |
+| 4 | “Fruits & Vegetables is at 62.40%, versus 81.63% for the next-lowest category.” | W4 — Category | “Category values are descriptive; cause unknown.” |
+| 5 | “Selecting Whitefield - Lunch (42.63%) reduces Worst N to that one cell.” | Dashboard with W2 → W3 filter action | “Selected cell: Whitefield - Lunch, 42.63%.” |
+
+# Weekly decision playbook
+
+This playbook turns the verified four-week outputs into a repeatable review. It does not change the KPI, data, or threshold, and it does not claim that any observed segment caused a delay.
+
+## 1. Start with the fixed contract
+
+Use the delivered-only `delivery_minutes <= 10` definition and the 80% target for each cluster × hour-band cell. Confirm the selected period and city before discussing an intervention. The overall 79.01% is context, not a substitute for checking each cell. The 57.75% strict-boundary alternative is shown only to make the inclusive cutoff explicit.
+
+## 2. Triage cells, then investigate
+
+Use these review bands as a discussion aid, not as replacement KPIs:
+
+| Review band | Rule | Initial response |
+|---|---|---|
+| Priority investigation | Below 60% | Validate staffing, dispatch, order load, and operating conditions for the named cell before deciding an action. |
+| Gap to target | 60% to below 80% | Keep on the weekly review; ask the cluster owner for a specific follow-up. |
+| Target met | 80% or higher | Maintain the same definition and keep watching for changes. |
+
+For this period, the priority investigation list is Whitefield - Lunch at 42.63% (251 delivered orders), Andheri - Evening at 48.49% (332), and Koramangala - Evening at 59.54% (304). Every reported cell has at least 150 delivered orders under the segmentation guard. This is a prioritization rule, not evidence that the first cell is statistically or operationally worse for a known reason.
+
+## 3. Choose a bounded action
+
+For each priority cell, the regional operations director should choose one testable next step with the rider-fleet lead and affected dark-store manager. Possible decisions in the brief are time-banded staffing/rider capacity or a promotion constraint. Record the cell, owner, start date, expected operational change, and review date before acting. Avoid city-wide hiring based only on the city average.
+
+Category compliance provides a separate clue: Fruits & Vegetables is 62.40%, while Household is the next-lowest category at 81.63%. The exports do not cross-tab category with cluster and hour band, so this cannot identify where category performance is weak or explain why.
+
+## 4. Review without overclaiming
+
+At the next weekly review, recompute using the same denominator, cutoff, date field, and cell definitions. Compare the intervention period with a pre-agreed baseline and consider delivered-order counts alongside percentages. Daily samples are only about 200 orders and are noisy; do not make a staffing decision from a single daily dip. The data contain no rider supply, route, inventory, weather, or intervention records, so causes remain unknown until separately measured.
+
+## Decision record
+
+| Cell or topic | Verified evidence | Decision owner | Follow-up |
+|---|---|---|---|
+| Whitefield - Lunch | 42.63%, n=251 | Regional operations director | Ask fleet lead and cluster manager to validate local conditions before any capacity or promotion action. |
+| Andheri - Evening | 48.49%, n=332; median 11 minutes | Regional operations director | Review the evening roster and operating context; do not infer a rider shortage from this data alone. |
+| Koramangala - Evening | 59.54%, n=304 | Regional operations director | Keep in the weekly follow-up and request a cell-specific explanation from the local owner. |
+| Fruits & Vegetables | 62.40% across the period | Regional operations director with category lead | Obtain a category × cell breakdown before selecting a location-level intervention. |
+
+# One-page decision report
+
+## Headline
+79.01% met the 10-minute promise; Whitefield - Lunch (42.63%) and Andheri - Evening (48.49%) are the priority cells.
+
+## Audience and timeline
+Regional operations director; weekly review. Data: 2026-10-05–2026-11-01. Decide on a pilot by 2026-12-13; KPI deadline: 2027-03-31.
+
+## Data source and period
+Simulated `orders` in `blinkit_sla.db`; 5,616 delivered orders, 384 cancellations. Compliance counts delivered orders at `delivery_minutes <= 10`.
+
+## Decision required
+The director must choose whether to trial staffing/rider changes or limit promotions in specific cells instead of adding riders city-wide.
+
+## What we found
+- Overall: 79.01%, 0.99 points below the 80% target; strict `< 10` would give 57.75%.
+- Lowest cells: Whitefield - Lunch 42.63% (n=251), Andheri - Evening 48.49% (n=332), Koramangala - Evening 59.54% (n=304).
+- Mumbai is 79.89%, Bengaluru 78.14%; Whitefield cluster is 72.63%, Thane 85.03%.
+- Last 7 days: 76.14%, 4.83 points below first 7 days at 80.97%.
+- Fruits & Vegetables is 62.40% versus Household at 81.63%. Andheri - Evening mean 11.95 min, median 11, SD 3.71 (n=332); Whitefield - Lunch median 11, SD 1.82 (n=251).
+
+## Evidence
+`cluster_band_cells.csv`; `daily_compliance.csv`; `category_compliance.csv`; `kpi_summary.csv`; `focus_delivery_minutes.csv`; `sla_statistics.xlsx`; SQL files `02_aggregation_joins.sql` and `03_segments.sql`.
+
+## Recommendation
+- **Start** a limited staffing/rider trial for Whitefield - Lunch (42.63%).
+- **Review** Andheri - Evening roster and promotions (48.49%; median 11 min).
+- **Compare** Koramangala - Evening with its stronger bands before expanding a trial (59.54%; cause unknown).
+- **Review** Fruits & Vegetables separately (62.40%; cause unknown).
+
+## Next steps
+Regional operations director: choose pilot by 2026-12-13. Rider-fleet lead and affected dark-store managers: propose time-banded trial by 2026-12-20. Data/analytics lead: reconcile weekly KPI by 2027-03-31.
+
+## Limitations
+Records are simulated. Rider supply, order load, routes, inventory, weather, and interventions are absent; cause unknown. Daily samples are about 200 delivered orders, so daily rates are noisy. Category comparisons are descriptive, not causal; workbook 95% intervals describe mean minutes, not compliance.
+
+# Requirements and KPI definition
+
+## Stakeholder grid
+
+Influence means the ability to change, approve, or block this analysis or the resulting operational action. Quadrants follow interest × influence.
+
+| Stakeholder | Interest | Influence | Quadrant | Engagement action | Official-number ownership |
+|---|---|---|---|---|---|
+| Regional operations director | Cares a lot | Can change, approve or block it | Manage Closely | Confirm decision, target, and weekly review; approve any cluster-level pilot. | Owns the service target and decision; the brief names this role as KPI owner. |
+| Dark-store managers | Cares a lot | Can change, approve or block it | Manage Closely | Review their cluster/hour results and validate staffing or process feasibility. | No official number assigned by the brief. |
+| Rider-fleet lead | Cares a lot | Can change, approve or block it | Manage Closely | Co-design any time-banded rider-capacity trial and report feasibility. | No official number assigned by the brief. |
+| Data and analytics team | Cares a lot | Can change, approve or block it | Manage Closely | Maintain the query, denominator, date logic, and weekly reconciliation. | Proposed steward of the canonical delivery-time field and official compliance calculation; confirm production ownership before operational use. |
+| Finance team | Cares less | Can change, approve or block it | Keep Satisfied | Provide cost guardrails if a targeted staffing trial is approved. | Owns any official cost numbers, not this SLA metric. |
+| Customer-support team | Cares a lot | Cannot change, approve or block it | Keep Informed | Share the weekly summary and receive feedback about recurring complaint patterns. | No official number assigned by the brief. |
+| Marketing / promotions team | Cares less | Cannot change, approve or block it | Monitor | Notify only if the director elects to hold back promotions in a cell. | No official number assigned by the brief. |
+
+The brief supplies role-level answers, not named individuals. Data/analytics is therefore a proposed source steward, not a claim about a real Blinkit employee. The regional operations director owns the KPI decision and target; no production system-of-record owner was named.
+
+## Questions and playback
+
+| Original question | Open, problem-focused rewrite | Why the original was poor |
+|---|---|---|
+| “Do you want a bar chart or a line chart?” | “What decision should the view help you make, and what pattern would make that decision clear?” | It prescribes a chart before clarifying the decision or evidence needed. |
+| “Should it be real-time?” | “How soon after a change do you need the information in order to act in your weekly review?” | It suggests a costly cadence without exploring the decision frequency; the director says weekly is enough. |
+| “Do you need every late order listed?” | “When a cluster misses the promise, what level of detail helps you choose an action and verify the result?” | It jumps to a row-level list rather than the actionable aggregate. |
+
+**Playback.** You asked for a real-time list of every late order across all stores. What you need for the weekly review is a reliable way to see which dark-store cluster and hour band is missing the 10-minute promise, so you can target staffing or rider capacity—or hold back promotions—rather than adding riders everywhere. I will build a weekly, delivered-order compliance diagnostic by cluster, hour band, and category, with the definition fixed at 10 minutes inclusive, plus a focused summary and decision-ready specification. It will not be a real-time late-order monitor.
+
+## Ask → Need → Build
+
+| What was asked | What is needed | What will be built |
+|---|---|---|
+| “Real-time dashboard” | Know in the weekly review where action is needed, without daily monitoring. | Weekly views of compliance by cluster and hour band, plus daily trend context. |
+| “Every late order across all stores” | Identify low-performing operating cells and compare them consistently. | A 24-cell ranking with delivered counts, compliance, and a focus-cell statistics workbook. |
+| City-wide average | Check whether each cluster/hour combination meets the service bar. | KPI summary and filterable cell view against an 80% target. |
+| Add riders everywhere | Direct a feasible, limited intervention to the weakest cells. | Evidence for the director and fleet lead to decide whether to test staffing/capacity changes or promotion limits. |
+
+**Need statement:** The regional operations director needs to identify which cluster/hour band needs a staffing or promotion decision in the weekly review so that service resources can be directed to the cells missing the 10-minute promise.
+
+## KPI definition
+
+| Field | Definition |
+|---|---|
+| Name | Sub-10-Minute Compliance |
+| Definition | Percentage of delivered orders completed within the promised 10 minutes, inclusive. |
+| Question answered | What share of delivered orders arrived within 10 minutes for the selected period and segment? |
+| Formula | `SUM(within_sla) * 100.0 / COUNT(delivery_minutes)` over delivered orders only; `within_sla = 1` when `delivery_minutes <= 10`, otherwise `0`. Cancelled orders have no delivery time and are excluded from both numerator and denominator. |
+| Counted on | Delivered orders with a non-NULL delivery time. |
+| Date used | `order_date`. |
+| Cut by | City, cluster, hour band, and product category; the operational target is assessed for each cluster × hour-band cell. |
+| Target | At least 80% in every cluster × hour-band cell. |
+| Deadline | End of next quarter (2027-03-31 for this exercise's planning date). |
+| Starting point | 79.01% overall for 2026-10-05 through 2026-11-01. |
+| Owner | Regional operations director. |
+| Source | `orders` table in `blinkit_sla.db`, generated for this simulated exercise. |
+
+**Boundary note.** The inclusive rule is a decision, not a formatting detail: an order taking exactly 10 minutes counts. On this data, `delivery_minutes <= 10` gives 79.01% overall, while the strict `delivery_minutes < 10` alternative gives 57.75%—a 21.26 percentage-point difference. Keep the written rule aligned with the director's promise and never silently swap the boundary.
+
+## Decision log
+
+| Date | Decision | Roles agreeing | Why it matters |
+|---|---|---|---|
+| 2026-12-06 | Count exactly 10 minutes as on time (`<= 10`); exclude cancelled orders from compliance. | Regional operations director (rule and owner supplied in the brief); data/analytics (analysis definition). | Fixes the numerator and delivered-only denominator so SQL, workbook, and dashboard reconcile. |
+| 2026-12-06 | Use a weekly review and evaluate the 80% target by cluster × hour band; do not build a real-time order-level monitor. | Regional operations director (frequency, target, and decision supplied in the brief); data/analytics (scope). | Keeps the work tied to the stated decision and avoids misleading city-wide averages or unnecessary refresh. |
+
+These are role-level exercise decisions, not recorded approvals by named real people.
+
+## Out of scope
+
+- **Real-time monitoring or alerts:** the director says weekly is sufficient and cannot act daily.
+- **A list of every late order:** the decision is where to intervene by cluster and hour, not case-by-case dispatch.
+- **Causal attribution or proof that staffing changes improve compliance:** the simulated dataset has no rider availability, workload, route, inventory, weather, or intervention fields.
+- **A live dashboard deployment:** only the written Tableau Public specification is part of the repository submission.
